@@ -27,7 +27,7 @@ browser.
 
 ## Quick start
 
-Requires **Node.js 22.5 or newer** (24+ recommended).
+Requires **Node.js 24 or newer** (needed for the built-in `node:sqlite`).
 
 ```bash
 npm install
@@ -181,7 +181,13 @@ characters anyway.
 │   ├── site.spec.js       Public website journeys
 │   ├── admin.spec.js      Admin login and request management
 │   └── zz-cleanup.spec.js Removes E2E fixture rows
+├── deploy/
+│   ├── greentree.service.example  systemd unit for a VPS
+│   ├── nginx.conf.example         nginx reverse proxy
+│   └── backup.sh                  daily SQLite backup
 ├── playwright.config.js
+├── render.yaml            Render Blueprint (web service + disk)
+├── .node-version          Node 24 for Render
 ├── i18n.js                Single EN/TA dictionary and applier
 ├── index.html             Website
 ├── script.js              Website behaviour
@@ -221,17 +227,129 @@ npm run test:e2e:ui
 
 ## Deployment
 
-1. Provision a host with Node.js 22.5+ and persistent disk for `data/`.
-2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `TRUST_PROXY=1` when
-   behind a reverse proxy, and a strong `ADMIN_PASSWORD_HASH` +
-   `SESSION_SECRET`.
-3. Install with `npm ci --omit=dev`.
-4. Run `npm start` under a process manager (systemd, PM2, Docker, etc.).
-5. Put a TLS-terminating reverse proxy (nginx, Caddy, a PaaS router) in front.
-6. Back up `data/greentree.db` regularly. It contains personal enquiry data.
+This app must run as **one Node process with a persistent disk**. Do not use
+serverless hosts (Vercel, Netlify) or multiple instances: SQLite and the
+in-memory rate limiter assume a single process.
 
-Health probe: `GET /api/health` returns `200` with `database: "connected"`,
-or `503` if the database cannot be reached.
+### 1. Prepare production values
+
+Generate the admin hash locally:
+
+```bash
+npm run hash-password -- "your strong password"
+```
+
+Generate a session secret:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Replace the placeholder domain everywhere (UTF-8 safe):
+
+```bash
+node -e "const fs=require('fs');for(const f of ['index.html','sitemap.xml','robots.txt']){let s=fs.readFileSync(f,'utf8');s=s.split('https://greentreehomecare.in').join('https://YOURDOMAIN.com');fs.writeFileSync(f,s)}"
+```
+
+Commit and push the result.
+
+### Option A — Render (easiest permanent address)
+
+The repo includes `render.yaml`, which defines a Node web service, the
+required environment variables and a 1 GB persistent disk mounted at
+`/var/data`.
+
+1. Push the repo to GitHub.
+2. In Render: **New → Blueprint**, connect the repository and apply
+   `render.yaml`.
+3. Enter `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` when prompted.
+   `SESSION_SECRET` is generated automatically; `NODE_ENV`, `COOKIE_SECURE`,
+   `TRUST_PROXY` and `DATABASE_PATH` are set by the blueprint.
+4. The service uses the `0.5c-512mb` paid plan because **persistent disks are
+   not available on the free plan**. Without the disk, every deploy erases
+   requests and sessions.
+5. After the first deploy, open **Settings → Custom Domains**, add your domain
+   and follow the DNS instructions. Render provisions HTTPS automatically.
+6. Check `https://YOURDOMAIN.com/api/health` returns
+   `{"success":true,"database":"connected",...}`.
+7. Back up the disk regularly (Render dashboard snapshots or a scheduled copy
+   of `/var/data/greentree.db`).
+
+### Option B — VPS (recommended for full control)
+
+Tested on Ubuntu 24.04. Files are in `deploy/`.
+
+```bash
+sudo apt update && sudo apt install -y nginx sqlite3
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+
+sudo mkdir -p /var/www/greentree /var/data
+sudo chown -R "$USER":"$USER" /var/www/greentree /var/data
+cd /var/www/greentree
+git clone https://github.com/YOUR-USER/green-tree-home-care.git .
+npm ci --omit=dev
+```
+
+Create `/var/www/greentree/.env` with:
+
+```
+NODE_ENV=production
+PORT=5000
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD_HASH=<hash>
+SESSION_SECRET=<64 hex chars>
+COOKIE_SECURE=true
+TRUST_PROXY=1
+DATABASE_PATH=/var/data/greentree.db
+```
+
+Then install the service and proxy:
+
+```bash
+sudo cp deploy/greentree.service.example /etc/systemd/system/greentree.service
+sudo cp deploy/nginx.conf.example /etc/nginx/sites-available/greentree
+sudo nano /etc/nginx/sites-available/greentree   # set server_name
+sudo ln -s /etc/nginx/sites-available/greentree /etc/nginx/sites-enabled/
+sudo chown www-data:www-data /var/www/greentree/.env
+sudo chmod 600 /var/www/greentree/.env
+sudo systemctl daemon-reload
+sudo systemctl enable --now greentree
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Add HTTPS:
+
+```bash
+sudo apt install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d YOURDOMAIN.com -d www.YOURDOMAIN.com
+```
+
+Firewall:
+
+```bash
+sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+```
+
+Install the daily backup:
+
+```bash
+sudo install -m 755 deploy/backup.sh /usr/local/bin/greentree-backup
+sudo mkdir -p /var/backups/greentree
+echo "0 2 * * * /usr/local/bin/greentree-backup" | sudo crontab -
+```
+
+### Health and operations
+
+- Health probe: `GET /api/health` returns `200` with
+  `database: "connected"`, or `503` if the database is unavailable.
+- Back up the SQLite database daily and keep an off-server copy. It contains
+  personal enquiry data.
+- Keep exactly one instance running.
+- If you later need horizontal scaling, move the database to PostgreSQL and
+  the rate limiter/session store to a shared service first.
 
 ---
 
