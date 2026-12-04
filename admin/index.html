@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin | Green Tree Home Care</title>
+    <link rel="icon" type="image/png" href="/images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <main class="login-view" id="loginView">
+        <div class="login-card">
+            <a class="login-brand" href="/">
+                <img src="/images/logo.png" alt="" width="44" height="44">
+                <span>Green Tree<small>Home Care</small></span>
+            </a>
+
+            <h1>Admin sign in</h1>
+            <p class="login-intro">Manage home care requests. Authorised staff only.</p>
+
+            <form id="loginForm" novalidate>
+                <label for="username">Username</label>
+                <input id="username" name="username" type="text" autocomplete="username" required>
+
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+                <p class="form-error" id="loginError" role="alert" hidden></p>
+
+                <button type="submit" class="btn btn-primary" id="loginButton">
+                    Sign in
+                </button>
+            </form>
+
+            <a class="back-link" href="/">← Back to website</a>
+        </div>
+    </main>
+
+    <!-- DASHBOARD -->
+    <div class="app-shell" id="dashboardView" hidden>
+        <aside class="sidebar">
+            <a class="brand" href="/">
+                <img src="/images/logo.png" alt="" width="40" height="40">
+                <span>Green Tree<small>Home Care</small></span>
+            </a>
+
+            <nav class="side-nav" aria-label="Admin sections">
+                <a href="#overview" class="side-link is-active">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zm0 7h6v-5H4zM14 20h6v-9h-6zm0-16v5h6V4z"/></svg>
+                    Overview
+                </a>
+                <a href="#requests" class="side-link">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z"/></svg>
+                    Requests
+                </a>
+                <a href="/" class="side-link">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>
+                    View website
+                </a>
+            </nav>
+
+            <div class="side-footer">
+                <p>Signed in as <strong id="adminName">admin</strong></p>
+                <button type="button" class="btn btn-ghost" id="logoutButton">Sign out</button>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">Dashboard</p>
+                    <h1>Home care requests</h1>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" class="icon-button" id="refreshButton" aria-label="Refresh requests" title="Refresh">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <p class="status-message" id="statusMessage" role="status" hidden></p>
+
+            <section class="stats" id="overview" aria-label="Request summary">
+                <article class="stat"><p>Total</p><strong id="statTotal">—</strong></article>
+                <article class="stat"><p>Pending</p><strong id="statPending">—</strong></article>
+                <article class="stat"><p>Contacted</p><strong id="statContacted">—</strong></article>
+                <article class="stat"><p>Completed</p><strong id="statCompleted">—</strong></article>
+            </section>
+
+            <section class="panel" id="requests" aria-labelledby="requestsHeading">
+                <div class="panel-head">
+                    <h2 id="requestsHeading">All requests</h2>
+                    <div class="filters">
+                        <label class="search">
+                            <span class="visually-hidden">Search requests</span>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 4.2 12.6l4.1 4.1 1.4-1.4-4.1-4.1A7 7 0 0 0 11 4m0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10"/></svg>
+                            <input type="search" id="searchInput" placeholder="Name, phone or email">
+                        </label>
+                        <label class="filter-select">
+                            <span class="visually-hidden">Filter by status</span>
+                            <select id="statusFilter">
+                                <option value="">All statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Contacted">Contacted</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="requests-table">
+                        <caption class="visually-hidden">Home care requests, newest first</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Name</th>
+                                <th scope="col">Service</th>
+                                <th scope="col">Preferred</th>
+                                <th scope="col">Phone</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" aria-label="Actions"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsBody">
+                            <tr><td colspan="7" class="empty-cell">Loading requests…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="empty-state" id="emptyState" hidden>
+                    No requests match this view yet.
+                </p>
+            </section>
+        </main>
+    </div>
+
+    <!-- REQUEST DETAILS -->
+    <dialog id="detailDialog" class="dialog">
+        <form method="dialog" class="dialog-close-form">
+            <button class="icon-button dialog-close" aria-label="Close details">✕</button>
+        </form>
+
+        <p class="eyebrow">Request <span id="detailId"></span></p>
+        <h2 id="detailName"></h2>
+        <p class="detail-meta" id="detailMeta"></p>
+
+        <dl class="detail-grid">
+            <div><dt>Patient</dt><dd id="detailPatient"></dd></div>
+            <div><dt>Phone</dt><dd id="detailPhone"></dd></div>
+            <div><dt>Email</dt><dd id="detailEmail"></dd></div>
+            <div><dt>Service</dt><dd id="detailService"></dd></div>
+            <div><dt>Preferred date</dt><dd id="detailDate"></dd></div>
+            <div><dt>Preferred time</dt><dd id="detailTime"></dd></div>
+        </dl>
+
+        <div class="detail-message">
+            <h3>Message</h3>
+            <p id="detailMessage"></p>
+        </div>
+
+        <div class="detail-actions">
+            <label class="filter-select">
+                <span class="visually-hidden">Update status</span>
+                <select id="detailStatus">
+                    <option value="Pending">Pending</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </label>
+            <button type="button" class="btn btn-primary" id="saveStatusButton">Update status</button>
+            <button type="button" class="btn btn-danger" id="deleteButton">Delete request</button>
+        </div>
+    </dialog>
+
+    <!-- DELETE CONFIRMATION -->
+    <dialog id="confirmDialog" class="dialog dialog-small">
+        <h2>Delete this request?</h2>
+        <p>This permanently removes the request from the database. This cannot be undone.</p>
+        <div class="detail-actions">
+            <button type="button" class="btn btn-ghost" id="cancelDeleteButton">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmDeleteButton">Delete</button>
+        </div>
+    </dialog>
+
+    <script src="/admin/admin.js" defer></script>
+</body>
+</html>

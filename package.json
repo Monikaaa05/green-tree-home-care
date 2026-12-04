@@ -1,0 +1,30 @@
+{
+  "name": "green-tree-home-care",
+  "version": "1.0.0",
+  "description": "Premium home healthcare website with an Express + SQLite backend and admin dashboard.",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "hash-password": "node scripts/hash-password.js",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
+  },
+  "keywords": [
+    "home-care",
+    "express",
+    "sqlite"
+  ],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "express-session": "^1.19.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

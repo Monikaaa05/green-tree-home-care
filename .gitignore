@@ -1,0 +1,25 @@
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local database (contains personal data)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Local review screenshots
+screenshots/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
